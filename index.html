@@ -111,7 +111,7 @@ main.nosd #side,main.nosd #g1{display:none}
 .ptab b{flex:none;font-weight:400;opacity:.6}.ptab b:hover{opacity:1}
 #pnav{display:flex;gap:4px;align-items:center;padding:5px 8px;background:var(--pn);border-bottom:1px solid var(--bd)}
 #pnav button:disabled{opacity:.35;cursor:default}
-#padr{flex:1;min-width:0;padding:4px 12px;border:1px solid var(--bd);border-radius:14px;background:var(--ed);color:var(--tx);font:13px system-ui,sans-serif}
+#pxs{display:flex;align-items:center;gap:10px;padding:5px 12px;background:#fff8e1;color:#6b5400;border-bottom:1px solid #ecd9a0;font:12px system-ui,sans-serif}#pxs[hidden]{display:none}#pxs a{color:#0b57d0;white-space:nowrap}#padr{flex:1;min-width:0;padding:4px 12px;border:1px solid var(--bd);border-radius:14px;background:var(--ed);color:var(--tx);font:13px system-ui,sans-serif}
 #hint{padding:5px 12px;background:var(--pn);border-bottom:1px solid var(--bd);color:var(--mu);font-size:13px}
 #cwrap{height:38%;min-height:80px;display:flex;flex-direction:column;border-top:1px solid var(--bd);background:var(--ed)}
 #chead{display:flex;justify-content:space-between;align-items:center;padding:3px 10px;background:var(--pn);color:var(--mu);font-size:12px;border-bottom:1px solid var(--bd)}
@@ -267,7 +267,7 @@ html.mob #pl{display:none}
     <button class="ib" id="pst" title="Зупинити сторінку"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor"/></svg></button>
     <button class="ib" id="pl" title="Розташувати вікна один над одним"></button>
     <button class="ib" id="pfs" title="Повноекранний перегляд"></button>
-  </div><iframe id="fr" sandbox="allow-scripts allow-same-origin allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </div><div id="pxs" hidden><span>Зовнішній ресурс. Деякі сайти забороняють показ у вікні перегляду — тоді вікно буде порожнім.</span><a id="pxl" href="#" target="_blank" rel="noopener">Відкрити в новій вкладці браузера ↗</a></div><iframe id="fr" sandbox="allow-scripts allow-same-origin allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
   <div class="gut" id="cg"></div>
   <div id="cwrap" class="min"><div id="chead"><span id="ctog" title="Згорнути / розгорнути">▸ Консоль</span><button id="cclr">Очистити</button></div><div id="clog"></div><input id="cin" placeholder="Введіть JS-вираз і натисніть Enter…" autocomplete="off" spellcheck="false"></div></section>
 </main>
@@ -299,6 +299,7 @@ html.mob #pl{display:none}
   <div class="sf"><button id="srs">Скинути налаштування</button><button class="pri" id="sok">Готово</button></div>
 </div></div>
 <div id="dlg"><div><b id="dt"></b><input id="di"><div class="r"><button id="dc">Скасувати</button><button class="pri" id="dok">OK</button></div></div></div>
+<script>/* пастка: редактор не відкривається всередині власного перегляду */try{if(parent!==self&&frameElement&&frameElement.id==='fr'){stop();document.documentElement.innerHTML=''}}catch(e){}</script>
 <script>
 const $=s=>document.querySelector(s);
 const TPL_STD='<!DOCTYPE html>\n<html lang="uk">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Мій сайт</title>\n</head>\n<body>\n</body>\n</html>';
@@ -1293,8 +1294,31 @@ function pvSwitch(k){if(k===pa)return;pvSave();pvLoad(k)}
 function pvClose(k){if(pvTabs.length<2)return;pvSave();pvTabs.splice(k,1);
  if(k<pa)pa--;else if(k===pa)pa=Math.min(k,pvTabs.length-1);pvLoad(pa)}
 $("#pvt").onclick=e=>{const t=e.target.closest(".ptab");if(!t)return;const k=+t.dataset.k;if(e.target.closest("b"))pvClose(k);else pvSwitch(k)};
-function pvUI(e,t){pvTabs[pa].t=e?(t||base(e)):"Перегляд";pvRender();$("#padr").value=e?pname+"/"+e:"";$("#pb").disabled=pvI<=0;$("#pf").disabled=pvI>=pvH.length-1}
+const SP=/^(ext|404|file):/;
+function pvUI(e,t){const k=e&&SP.test(e)?e.split(":")[0]:"",v=k?e.slice(k.length+1):e;
+ pvTabs[pa].t=!e?"Перегляд":k==="ext"?(()=>{try{return new URL(v).hostname}catch(x){return v}})():k==="404"?"Сторінку не знайдено":(t||base(v));
+ pvRender();$("#padr").value=!e?"":k==="ext"?v:pname+"/"+v;$("#pb").disabled=pvI<=0;$("#pf").disabled=pvI>=pvH.length-1;
+ $("#pxs").hidden=k!=="ext";if(k==="ext")$("#pxl").href=v}
+const hesc=x=>String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const PGS="<!DOCTYPE html><meta charset=utf-8><body style=\"margin:0;font:15px system-ui,sans-serif;color:#333;background:#fff;padding:24px\">";
+function pvSpecial(e){PV.stopped=false;$("#pst").disabled=false;const k=e.split(":")[0],v=e.slice(k.length+1),f=$("#fr");
+ Object.values(blobs).forEach(u=>URL.revokeObjectURL(u));blobs={};
+ if(k==="file"&&!fs[v]){e="404:"+v;pvH[pvI]=e;return pvSpecial(e)}
+ pvUI(e,"");
+ if(k==="ext"){f.removeAttribute("srcdoc");f.src=v;return}
+ if(k==="404")f.srcdoc=PGS+"<h2 style=\"margin:0 0 8px\">404 — сторінку не знайдено</h2><p>У проєкті немає файлу <b>"+hesc(v||"/")+"</b>.</p><p style=\"color:#777\">Створіть цей файл у дереві об'єктів або виправте адресу посилання.</p>";
+ else{const F=fs[v];f.srcdoc=F.b||/^data:image\//.test(F.c)?PGS.replace("padding:24px","padding:0")+"<img src=\""+F.c+"\" style=\"max-width:100%\">":"<!DOCTYPE html><meta charset=utf-8><pre style=\"margin:0;padding:16px;font:14px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap\">"+hesc(F.c)+"</pre>"}}
+function pvLink(from,u){u=(u||"").trim();if(!u||u[0]==="#"||/^(mailto|tel|javascript|data|blob|about):/i.test(u))return null;
+ if(/^(https?:)?\/\//i.test(u))return "ext:"+(u[0]==="/"?"https:"+u:u);
+ let q=u.split(/[?#]/)[0];try{q=decodeURIComponent(q)}catch(x){}
+ q=q[0]==="/"?norm(q):resolve(from,q);
+ if(!q||/\/$/.test(u.split(/[?#]/)[0]))q=(q?q+"/":"")+"index.html";else if(!fs[q]&&fs[q+"/index.html"])q+="/index.html";
+ return fs[q]?(/\.html?$/i.test(q)?q:"file:"+q):"404:"+q}
+function pvOpen(e,nt){if(!e)return;if(nt)pvNew();
+ if(!SP.test(e)){cur=e;if(!open.includes(e))open.push(e);sel=dir(e);tabs();show();tree();run();return}
+ pvH=pvH.slice(0,pvI+1);pvH.push(e);pvI=pvH.length-1;pvSpecial(e)}
 function pvGo(i){if(i<0||i>=pvH.length)return;const p=pvH[i];
+ if(SP.test(p)){pvI=i;pvSpecial(p);return}
  if(!fs[p]){pvH.splice(i,1);if(pvI>=i)pvI--;pvUI(pvH[pvI]||null,"");return}
  pvI=i;pvNav=true;cur=p;if(!open.includes(p))open.push(p);sel=dir(p);tabs();show();tree();run()}
 function run(){PV.stopped=false;$("#pst").disabled=false;
@@ -1310,13 +1334,16 @@ function run(){PV.stopped=false;$("#pst").disabled=false;
  d.querySelectorAll("script:not([src])[type=module]").forEach(s=>{
   s.textContent=s.textContent.replace(/(\bfrom\s*|\bimport\s*)(["'])([^"']+)\2/g,(m,a,q,x)=>{const u=/^\.{0,2}\//.test(x)?modUrl(resolve(entry,x)):null;return u?a+q+u+q:m})});
  d.querySelectorAll("[src]:not(script)").forEach(e=>{const p=resolve(entry,e.getAttribute("src"));if(fs[p])e.setAttribute("src",asUrl(p))});
- d.querySelectorAll("a[href]").forEach(a=>{const h=a.getAttribute("href");if(/^(#|https?:|mailto:)/.test(h))return;const p=resolve(entry,h.split("#")[0]);
-  if(/\.html?$/i.test(p)&&fs[p]){a.setAttribute("href","#");a.onclick=null;a.dataset.go=p;if(/^_?blank$/i.test(a.getAttribute("target")||""))a.dataset.nt="1"}});
- const go=d.createElement("script");go.textContent='document.addEventListener("click",e=>{const a=e.target.closest("a[data-go]");if(a){e.preventDefault();parent.postMessage({go:a.dataset.go,nt:!!a.dataset.nt},"*")}})';
- d.body.append(go);
- const hook=d.createElement("script");hook.textContent='(function(){const s=(t,a)=>{try{parent.postMessage({con:t,args:a.map(x=>{try{return typeof x==="string"?x:(x instanceof Error?(x.stack||String(x)):(JSON.stringify(x,null,1)??String(x)))}catch(e){return String(x)}})},"*")}catch(e){}};["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=(...a)=>{s(k,a);o.apply(console,a)}});addEventListener("error",e=>s("error",[e.message+(e.lineno?" (рядок "+e.lineno+")":"")]));addEventListener("unhandledrejection",e=>s("error",["Promise: "+(e.reason&&e.reason.message||e.reason)]))})()';d.head.prepend(hook);
+  const hook=d.createElement("script");hook.textContent='(function(){const s=(t,a)=>{try{parent.postMessage({con:t,args:a.map(x=>{try{return typeof x==="string"?x:(x instanceof Error?(x.stack||String(x)):(JSON.stringify(x,null,1)??String(x)))}catch(e){return String(x)}})},"*")}catch(e){}};["log","info","warn","error"].forEach(k=>{const o=console[k];console[k]=(...a)=>{s(k,a);o.apply(console,a)}});addEventListener("error",e=>s("error",[e.message+(e.lineno?" (рядок "+e.lineno+")":"")]));addEventListener("unhandledrejection",e=>s("error",["Promise: "+(e.reason&&e.reason.message||e.reason)]))})()';d.head.prepend(hook);const nv=d.createElement("script");nv.textContent='(function(){if(parent===window)return;const P=m=>{try{parent.postMessage(m,"*")}catch(e){}},T=t=>/^_?blank$/i.test(t||"");\ndocument.addEventListener("click",e=>{if(e.defaultPrevented||e.button>0)return;const a=e.target.closest&&e.target.closest("a[href],area[href]");if(!a)return;const h=a.getAttribute("href");if(!h||h[0]==="#"||/^(mailto:|tel:|javascript:)/i.test(h)||a.hasAttribute("download"))return;e.preventDefault();P({nav:h,nt:T(a.getAttribute("target"))})});\ndocument.addEventListener("submit",e=>{if(e.defaultPrevented)return;e.preventDefault();const f=e.target;P({nav:f.getAttribute("action")||"",form:1,nt:T(f.getAttribute("target"))})});\nconst wo=window.open;window.open=function(u){if(u&&!/^(about|javascript):/i.test(u)){P({nav:String(u),nt:true});return null}return wo.apply(window,arguments)}})()';d.head.prepend(nv);
  $("#fr").srcdoc="<!DOCTYPE html>"+d.documentElement.outerHTML}
-addEventListener("message",e=>{if(e.source===$("#fr").contentWindow&&e.data&&e.data.go&&fs[e.data.go]){if(e.data.nt)pvNew();cur=e.data.go;if(!open.includes(cur))open.push(cur);tabs();show();tree();run()}});
+function pvFrom(){const c=pvH[pvI];return c&&!SP.test(c)?c:""}
+addEventListener("message",e=>{if(e.source!==$("#fr").contentWindow||!e.data||typeof e.data.nav!=="string")return;
+ const f=pvFrom(),t=e.data.form&&!e.data.nav?(f||null):pvLink(f,e.data.nav);pvOpen(t,e.data.nt)});
+/* страховка: якщо сторінка сама змінила location (location.href=…), не показуємо редактор, а відкриваємо потрібну сторінку проєкту */
+$("#fr").addEventListener("load",()=>{let u;try{u=$("#fr").contentWindow.location.href}catch(x){return}
+ if(!u||/^about:/.test(u))return;const c=pvH[pvI];if(c&&/^ext:/.test(c))return;
+ let L,B;try{L=new URL(u);B=new URL("./",location.href)}catch(x){return}
+ if(L.origin===B.origin&&L.pathname.startsWith(B.pathname)){let r=L.pathname.slice(B.pathname.length);pvOpen(pvLink("","/"+r))}else pvOpen("ext:"+u)});
 /* ---------- Консоль ---------- */
 const clog=$("#clog"),hist=[];let hi=0;
 function logC(t,txt){const d=document.createElement("div");d.className="l "+t;d.textContent=txt;clog.append(d);clog.scrollTop=clog.scrollHeight}
@@ -1351,9 +1378,11 @@ $("#cin").onkeydown=e=>{const i=e.target;
  else if(e.key==="ArrowDown"&&hi<hist.length){e.preventDefault();i.value=hist[++hi]||""}};
 /* ---------- Файли ---------- */
 $("#nf").onclick=()=>create(false);$("#nd").onclick=()=>create(true);$("#run").onclick=()=>{if(MOB)setMT("view");run()};
-$("#pb").onclick=()=>pvGo(pvI-1);$("#pf").onclick=()=>pvGo(pvI+1);$("#pr").onclick=run;
-$("#padr").onkeydown=e=>{if(e.key!=="Enter")return;let v=e.target.value.trim();if(v.startsWith(pname+"/"))v=v.slice(pname.length+1);v=norm(v.replace(/^\/+/,"").split(/[?#]/)[0]);
- if(fs[v]&&/\.html?$/i.test(v)){cur=v;if(!open.includes(v))open.push(v);sel=dir(v);tabs();show();tree();run()}else note("Сторінку не знайдено: "+v)};
+$("#pb").onclick=()=>pvGo(pvI-1);$("#pf").onclick=()=>pvGo(pvI+1);$("#pr").onclick=()=>{const c=pvH[pvI];if(c&&SP.test(c))pvSpecial(c);else run()};
+$("#padr").onkeydown=e=>{if(e.key!=="Enter")return;let v=e.target.value.trim();if(!v)return;
+ if(v.startsWith(pname+"/"))v=v.slice(pname.length+1);
+ const bare=/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|org|net|ua|edu|io|gov|info|dev|app|co|uk|eu)([\/?#]|$)/i;
+ pvOpen(/^https?:\/\//i.test(v)?"ext:"+v:bare.test(v)&&!fs[norm(v.split(/[?#]/)[0])]?"ext:https://"+v:pvLink("","/"+v.replace(/^\/+/,"")))};
 $("#up").onclick=()=>$("#fu").click();
 $("#fu").onchange=async e=>{for(const f of e.target.files){if(/\.zip$/i.test(f.name)){importZip(f);continue}
  const p=norm((sel?sel+"/":"")+f.name);const txt=/\.(html?|css|js|json|txt|md|svg|xml)$/i.test(f.name);
